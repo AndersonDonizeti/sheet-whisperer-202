@@ -2,11 +2,12 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useMemo, useState } from "react";
-import { Trash2, Plus, Settings2, X } from "lucide-react";
+import { Trash2, Plus, Settings2, X, Pencil } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
 import {
   getGastosFixos,
   addGastoFixo,
+  updateGastoFixo,
   deleteGastoFixo,
   getCategoriasGastos,
   addCategoriaGasto,
@@ -25,6 +26,7 @@ function GastosFixos() {
   const qc = useQueryClient();
   const fetchG = useServerFn(getGastosFixos);
   const add = useServerFn(addGastoFixo);
+  const edit = useServerFn(updateGastoFixo);
   const del = useServerFn(deleteGastoFixo);
   const fetchCat = useServerFn(getCategoriasGastos);
   const addCat = useServerFn(addCategoriaGasto);
