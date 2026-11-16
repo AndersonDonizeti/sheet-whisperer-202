@@ -191,20 +191,53 @@ function GastosFixos() {
       </form>
 
       <div className="mt-4 flex flex-col divide-y divide-border rounded-xl border border-border bg-card">
-        {doMes.map((g) => (
-          <div key={g.id} className="flex items-center justify-between px-3 py-2.5">
-            <div>
-              <p className="text-sm font-medium">{g.categoria}</p>
-              <p className="text-xs text-muted-foreground">{formatData(g.data)}</p>
+        {doMes.map((g) =>
+          editId === g.id ? (
+            <form
+              key={g.id}
+              onSubmit={(e) => { e.preventDefault(); if (parseMoeda(editValor) > 0) editM.mutate(); }}
+              className="p-3"
+            >
+              <p className="mb-2 text-xs text-muted-foreground">Editando pagamento</p>
+              <div className="grid grid-cols-2 gap-2">
+                <select value={editCat} onChange={(e) => setEditCat(e.target.value)} className={inputCls}>
+                  {categorias.map((c) => <option key={c.id} value={c.nome}>{c.nome}</option>)}
+                  {!categorias.some((c) => c.nome === editCat) && <option value={editCat}>{editCat}</option>}
+                </select>
+                <input type="date" value={editData} onChange={(e) => setEditData(e.target.value)} className={inputCls} />
+                <input inputMode="numeric" placeholder="Valor R$" value={editValor} onChange={(e) => setEditValor(mascaraMoeda(e.target.value))} className={`${inputCls} col-span-2`} />
+              </div>
+              <div className="mt-2 flex gap-2">
+                <button type="submit" disabled={editM.isPending} className="flex-1 rounded-lg bg-primary py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50">
+                  {editM.isPending ? "Salvando..." : "Salvar"}
+                </button>
+                <button type="button" onClick={() => setEditId(null)} className="rounded-lg border border-border px-3 text-sm text-muted-foreground">
+                  Cancelar
+                </button>
+              </div>
+            </form>
+          ) : (
+            <div key={g.id} className="flex items-center justify-between px-3 py-2.5">
+              <div>
+                <p className="text-sm font-medium">{g.categoria}</p>
+                <p className="text-xs text-muted-foreground">{formatData(g.data)}</p>
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="text-sm font-semibold">{brl(Number(g.valor))}</span>
+                <button
+                  onClick={() => { setEditId(g.id); setEditCat(g.categoria); setEditData(g.data.slice(0, 10)); setEditValor(mascaraMoeda(String(Math.round(Number(g.valor) * 100)))); }}
+                  aria-label="Editar"
+                  className="text-muted-foreground hover:text-primary"
+                >
+                  <Pencil className="h-4 w-4" />
+                </button>
+                <button onClick={() => confirm("Excluir?") && delM.mutate(g.id)} aria-label="Excluir" className="text-muted-foreground hover:text-expense">
+                  <Trash2 className="h-4 w-4" />
+                </button>
+              </div>
             </div>
-            <div className="flex items-center gap-2">
-              <span className="text-sm font-semibold">{brl(Number(g.valor))}</span>
-              <button onClick={() => confirm("Excluir?") && delM.mutate(g.id)} aria-label="Excluir" className="text-muted-foreground hover:text-expense">
-                <Trash2 className="h-4 w-4" />
-              </button>
-            </div>
-          </div>
-        ))}
+          ),
+        )}
         {doMes.length === 0 && <p className="p-4 text-sm text-muted-foreground">Nenhuma conta paga neste mês.</p>}
       </div>
     </AppShell>
