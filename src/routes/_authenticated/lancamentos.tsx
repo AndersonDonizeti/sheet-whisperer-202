@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 import { Trash2 } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
 import { getLancamentos, addLancamento, deleteLancamento } from "@/lib/financeiro.functions";
-import { brl, formatData, mesAno, mascaraMoeda, parseMoeda } from "@/lib/format";
+import { brl, formatData, mesAno, mascaraMoeda, parseMoeda, mascaraDecimal, parseDecimal } from "@/lib/format";
 
 export const Route = createFileRoute("/_authenticated/lancamentos")({
   head: () => ({ meta: [{ title: "Lançamentos — Meu Controle Financeiro" }] }),
@@ -32,7 +32,10 @@ function Lancamentos() {
   const [litros, setLitros] = useState("");
   const [odometro, setOdometro] = useState("");
 
+  const [proximaKm, setProximaKm] = useState("");
   const isCombustivel = tipo === "Despesa" && categoria === "Combustível";
+  const isManut = tipo === "Despesa" && categoria === "Manutenção";
+  const usaOdo = isCombustivel || isManut;
 
   const addM = useMutation({
     mutationFn: () =>
@@ -46,11 +49,12 @@ function Lancamentos() {
           plataforma: tipo === "Receita" ? plataforma : "",
           obs: "",
           combustivel: isCombustivel ? combustivel : null,
-          litros: isCombustivel && litros ? Number(litros.replace(",", ".")) : null,
-          odometro: isCombustivel && odometro ? Number(odometro.replace(",", ".")) : null,
+          litros: isCombustivel && litros ? parseDecimal(litros) || null : null,
+          odometro: usaOdo && odometro ? Number(odometro.replace(/\D/g, "")) || null : null,
+          proxima_km: isManut && proximaKm ? Number(proximaKm.replace(/\D/g, "")) || null : null,
         },
       }),
-    onSuccess: () => { setValor(""); setDescricao(""); setLitros(""); setOdometro(""); qc.invalidateQueries({ queryKey: ["lancamentos"] }); },
+    onSuccess: () => { setValor(""); setDescricao(""); setLitros(""); setOdometro(""); setProximaKm(""); qc.invalidateQueries({ queryKey: ["lancamentos"] }); },
   });
   const delM = useMutation({
     mutationFn: (id: string) => del({ data: { id } }),
@@ -116,16 +120,21 @@ function Lancamentos() {
           )}
           <input type="date" value={dataL} onChange={(e) => setDataL(e.target.value)} className={inputCls} />
           {tipo === "Despesa" && !isCombustivel && (
-            <input placeholder="Descrição (ex: Etanol)" value={descricao} onChange={(e) => setDescricao(e.target.value)} className={`${inputCls} col-span-2`} />
+            <input placeholder={isManut ? "Serviço (ex: Troca de óleo)" : "Descrição"} value={descricao} onChange={(e) => setDescricao(e.target.value)} className={`${inputCls} col-span-2`} />
           )}
           {isCombustivel && (
             <>
               <select value={combustivel} onChange={(e) => setCombustivel(e.target.value)} className={inputCls}>
                 <option>Etanol</option><option>Gasolina</option><option>Gasolina Aditivada</option><option>GNV</option><option>Diesel</option>
               </select>
-              <input inputMode="decimal" placeholder="Litros" value={litros} onChange={(e) => setLitros(e.target.value)} className={inputCls} />
-              <input inputMode="numeric" placeholder="Odômetro (km)" value={odometro} onChange={(e) => setOdometro(e.target.value)} className={`${inputCls} col-span-2`} />
+              <input inputMode="decimal" placeholder="Litros" value={litros} onChange={(e) => setLitros(mascaraDecimal(e.target.value))} className={inputCls} />
             </>
+          )}
+          {usaOdo && (
+            <input inputMode="numeric" placeholder="Odômetro atual (km)" value={odometro} onChange={(e) => setOdometro(e.target.value.replace(/\D/g, ""))} className={`${inputCls} ${isManut ? "" : "col-span-2"}`} />
+          )}
+          {isManut && (
+            <input inputMode="numeric" placeholder="Próxima manutenção (km)" value={proximaKm} onChange={(e) => setProximaKm(e.target.value.replace(/\D/g, ""))} className={inputCls} />
           )}
           <input inputMode="numeric" placeholder="Valor R$ (ex: 1250 = 12,50)" value={valor} onChange={(e) => setValor(mascaraMoeda(e.target.value))} className={`${inputCls} col-span-2 text-lg`} required />
         </div>

@@ -21,3 +21,7 @@ export const mascaraMoeda = (raw: string) => {
   return (Number(d) / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 };
 export const parseMoeda = (s: string) => Number(s.replace(/\D/g, "") || "0") / 100;
+
+/** Máscara decimal para litros: 4520 → "45,20". */
+export const mascaraDecimal = mascaraMoeda;
+export const parseDecimal = parseMoeda;
