@@ -110,6 +110,7 @@ export type Database = {
           obs: string | null
           odometro: number | null
           plataforma: string | null
+          proxima_km: number | null
           tipo: string
           user_id: string | null
           valor: number
@@ -125,6 +126,7 @@ export type Database = {
           obs?: string | null
           odometro?: number | null
           plataforma?: string | null
+          proxima_km?: number | null
           tipo: string
           user_id?: string | null
           valor: number
@@ -140,6 +142,7 @@ export type Database = {
           obs?: string | null
           odometro?: number | null
           plataforma?: string | null
+          proxima_km?: number | null
           tipo?: string
           user_id?: string | null
           valor?: number
