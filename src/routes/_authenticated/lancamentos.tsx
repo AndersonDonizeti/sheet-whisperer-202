@@ -2,9 +2,14 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useMemo, useState } from "react";
-import { Trash2 } from "lucide-react";
+import { Trash2, Pencil, X } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
-import { getLancamentos, addLancamento, deleteLancamento } from "@/lib/financeiro.functions";
+import {
+  getLancamentos,
+  addLancamento,
+  updateLancamento,
+  deleteLancamento,
+} from "@/lib/financeiro.functions";
 import { brl, formatData, mesAno, mascaraMoeda, parseMoeda, mascaraDecimal, parseDecimal } from "@/lib/format";
 
 export const Route = createFileRoute("/_authenticated/lancamentos")({
@@ -14,14 +19,17 @@ export const Route = createFileRoute("/_authenticated/lancamentos")({
 
 const hoje = () => new Date().toISOString().slice(0, 10);
 const inputCls = "rounded-lg border border-input bg-background px-3 py-2.5 text-sm outline-none focus:border-primary w-full";
+const CATS_DESPESA = ["Combustível", "Manutenção", "Alimentação", "Lavagem", "Outros"];
 
 function Lancamentos() {
   const qc = useQueryClient();
   const fetchL = useServerFn(getLancamentos);
   const add = useServerFn(addLancamento);
+  const edit = useServerFn(updateLancamento);
   const del = useServerFn(deleteLancamento);
   const { data = [], isLoading } = useQuery({ queryKey: ["lancamentos"], queryFn: () => fetchL() });
 
+  const [editing, setEditing] = useState<string | null>(null);
   const [tipo, setTipo] = useState<"Receita" | "Despesa">("Receita");
   const [plataforma, setPlataforma] = useState("Uber");
   const [categoria, setCategoria] = useState("Combustível");
@@ -31,40 +39,85 @@ function Lancamentos() {
   const [combustivel, setCombustivel] = useState("Etanol");
   const [litros, setLitros] = useState("");
   const [odometro, setOdometro] = useState("");
-
   const [proximaKm, setProximaKm] = useState("");
+  const [obs, setObs] = useState("");
+
   const isCombustivel = tipo === "Despesa" && categoria === "Combustível";
   const isManut = tipo === "Despesa" && categoria === "Manutenção";
   const usaOdo = isCombustivel || isManut;
 
-  const addM = useMutation({
+  // Categorias de despesa: as fixas + as que já existem no histórico (para não perder nenhuma ao editar)
+  const catsDespesa = useMemo(() => {
+    const extras = [...new Set(data.filter((l) => l.tipo === "Despesa").map((l) => l.categoria))]
+      .filter((c) => !CATS_DESPESA.includes(c))
+      .sort((a, b) => a.localeCompare(b, "pt-BR"));
+    return [...CATS_DESPESA, ...extras];
+  }, [data]);
+
+  const payload = () => ({
+    data: dataL,
+    tipo,
+    categoria: tipo === "Receita" ? "Corrida" : categoria,
+    descricao: tipo === "Receita" ? plataforma : descricao || (isCombustivel ? combustivel : categoria),
+    valor: parseMoeda(valor),
+    plataforma: tipo === "Receita" ? plataforma : "",
+    obs,
+    combustivel: isCombustivel ? combustivel : null,
+    litros: isCombustivel && litros ? parseDecimal(litros) || null : null,
+    odometro: usaOdo && odometro ? Number(odometro.replace(/\D/g, "")) || null : null,
+    proxima_km: isManut && proximaKm ? Number(proximaKm.replace(/\D/g, "")) || null : null,
+  });
+
+  const limpar = () => {
+    setEditing(null);
+    setValor("");
+    setDescricao("");
+    setLitros("");
+    setOdometro("");
+    setProximaKm("");
+    setObs("");
+  };
+
+  const saveM = useMutation({
     mutationFn: () =>
-      add({
-        data: {
-          data: dataL,
-          tipo,
-          categoria: tipo === "Receita" ? "Corrida" : categoria,
-          descricao: tipo === "Receita" ? plataforma : descricao || (isCombustivel ? combustivel : categoria),
-          valor: parseMoeda(valor),
-          plataforma: tipo === "Receita" ? plataforma : "",
-          obs: "",
-          combustivel: isCombustivel ? combustivel : null,
-          litros: isCombustivel && litros ? parseDecimal(litros) || null : null,
-          odometro: usaOdo && odometro ? Number(odometro.replace(/\D/g, "")) || null : null,
-          proxima_km: isManut && proximaKm ? Number(proximaKm.replace(/\D/g, "")) || null : null,
-        },
-      }),
-    onSuccess: () => { setValor(""); setDescricao(""); setLitros(""); setOdometro(""); setProximaKm(""); qc.invalidateQueries({ queryKey: ["lancamentos"] }); },
+      editing
+        ? edit({ data: { id: editing, ...payload() } })
+        : add({ data: payload() }),
+    onSuccess: () => { limpar(); qc.invalidateQueries({ queryKey: ["lancamentos"] }); },
   });
   const delM = useMutation({
     mutationFn: (id: string) => del({ data: { id } }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["lancamentos"] }),
   });
 
+  const iniciarEdicao = (l: (typeof data)[number]) => {
+    setEditing(l.id);
+    setTipo(l.tipo === "Receita" ? "Receita" : "Despesa");
+    setPlataforma(l.plataforma || "Uber");
+    setCategoria(catsDespesa.includes(l.categoria) ? l.categoria : "Combustível");
+    setDescricao(l.tipo === "Receita" ? "" : l.descricao || "");
+    setValor(mascaraMoeda(String(Math.round(Number(l.valor) * 100))));
+    setDataL(l.data.slice(0, 10));
+    setCombustivel(l.combustivel || "Etanol");
+    setLitros(l.litros != null ? mascaraDecimal(String(Math.round(Number(l.litros) * 100))) : "");
+    setOdometro(l.odometro != null ? String(Number(l.odometro)) : "");
+    setProximaKm(l.proxima_km != null ? String(Number(l.proxima_km)) : "");
+    setObs(l.obs || "");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
   const mesesDisp = useMemo(() => [...new Set(data.map((l) => mesAno(l.data)))], [data]);
   const [filtro, setFiltro] = useState<string>("");
   const mesFiltro = filtro || mesesDisp[0] || "";
-  const lista = data.filter((l) => mesAno(l.data) === mesFiltro);
+  const catsDoHistorico = useMemo(
+    () => [...new Set(data.map((l) => l.categoria))].sort((a, b) => a.localeCompare(b, "pt-BR")),
+    [data],
+  );
+  const [catFiltro, setCatFiltro] = useState("");
+
+  const lista = data
+    .filter((l) => mesAno(l.data) === mesFiltro)
+    .filter((l) => !catFiltro || l.categoria === catFiltro);
   const rec = lista.filter((l) => l.tipo === "Receita").reduce((s, l) => s + Number(l.valor), 0);
   const desp = lista.filter((l) => l.tipo === "Despesa").reduce((s, l) => s + Number(l.valor), 0);
 
@@ -93,9 +146,21 @@ function Lancamentos() {
   return (
     <AppShell title="Lançamentos">
       <form
-        onSubmit={(e) => { e.preventDefault(); if (parseMoeda(valor) > 0) addM.mutate(); }}
+        onSubmit={(e) => { e.preventDefault(); if (parseMoeda(valor) > 0) saveM.mutate(); }}
         className="rounded-2xl border border-border bg-card p-4"
       >
+        {editing && (
+          <div className="mb-3 flex items-center justify-between rounded-lg bg-accent px-3 py-2">
+            <p className="text-sm font-medium text-accent-foreground">Editando lançamento</p>
+            <button
+              type="button"
+              onClick={limpar}
+              className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
+            >
+              <X className="h-3.5 w-3.5" /> Cancelar
+            </button>
+          </div>
+        )}
         <div className="mb-3 grid grid-cols-2 gap-2">
           {(["Receita", "Despesa"] as const).map((t) => (
             <button
@@ -115,7 +180,7 @@ function Lancamentos() {
             </select>
           ) : (
             <select value={categoria} onChange={(e) => setCategoria(e.target.value)} className={inputCls}>
-              <option>Combustível</option><option>Manutenção</option><option>Alimentação</option><option>Lavagem</option><option>Outros</option>
+              {catsDespesa.map((c) => <option key={c}>{c}</option>)}
             </select>
           )}
           <input type="date" value={dataL} onChange={(e) => setDataL(e.target.value)} className={inputCls} />
@@ -138,8 +203,8 @@ function Lancamentos() {
           )}
           <input inputMode="numeric" placeholder="Valor R$ (ex: 1250 = 12,50)" value={valor} onChange={(e) => setValor(mascaraMoeda(e.target.value))} className={`${inputCls} col-span-2 text-lg`} required />
         </div>
-        <button type="submit" disabled={addM.isPending} className="mt-3 w-full rounded-lg bg-primary py-2.5 text-sm font-semibold text-primary-foreground disabled:opacity-50">
-          {addM.isPending ? "Salvando..." : "Adicionar"}
+        <button type="submit" disabled={saveM.isPending} className="mt-3 w-full rounded-lg bg-primary py-2.5 text-sm font-semibold text-primary-foreground disabled:opacity-50">
+          {saveM.isPending ? "Salvando..." : editing ? "Salvar alterações" : "Adicionar"}
         </button>
       </form>
 
@@ -169,10 +234,16 @@ function Lancamentos() {
       )}
 
       <div className="mb-3 mt-6 flex items-center justify-between gap-2">
-        <select value={mesFiltro} onChange={(e) => setFiltro(e.target.value)} className="rounded-lg border border-input bg-card px-3 py-2 text-sm">
-          {mesesDisp.map((m) => <option key={m}>{m}</option>)}
-        </select>
-        <div className="text-right text-xs">
+        <div className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row">
+          <select value={mesFiltro} onChange={(e) => setFiltro(e.target.value)} className="min-w-0 flex-1 rounded-lg border border-input bg-card px-3 py-2 text-sm">
+            {mesesDisp.map((m) => <option key={m}>{m}</option>)}
+          </select>
+          <select value={catFiltro} onChange={(e) => setCatFiltro(e.target.value)} className="min-w-0 flex-1 rounded-lg border border-input bg-card px-3 py-2 text-sm">
+            <option value="">Todas as categorias</option>
+            {catsDoHistorico.map((c) => <option key={c} value={c}>{c}</option>)}
+          </select>
+        </div>
+        <div className="shrink-0 text-right text-xs">
           <p className="text-income">+{brl(rec)}</p>
           <p className="text-expense">−{brl(desp)}</p>
         </div>
@@ -190,10 +261,13 @@ function Lancamentos() {
                 {l.odometro != null && ` · ${Number(l.odometro).toLocaleString("pt-BR")} km`}
               </p>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex shrink-0 items-center gap-2">
               <span className={`text-sm font-semibold ${l.tipo === "Receita" ? "text-income" : "text-expense"}`}>
                 {l.tipo === "Receita" ? "+" : "−"}{brl(Number(l.valor))}
               </span>
+              <button onClick={() => iniciarEdicao(l)} aria-label="Editar" className="text-muted-foreground hover:text-primary">
+                <Pencil className="h-4 w-4" />
+              </button>
               <button onClick={() => confirm("Excluir este lançamento?") && delM.mutate(l.id)} aria-label="Excluir" className="text-muted-foreground hover:text-expense">
                 <Trash2 className="h-4 w-4" />
               </button>
