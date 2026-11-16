@@ -29,6 +29,13 @@
       "when": 1791678434427,
       "tag": "0003_add_abastecimento_lancamentos",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1794864470840,
+      "tag": "0004_add_proxima_km",
+      "breakpoints": true
     }
   ]
 }

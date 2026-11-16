@@ -32,6 +32,7 @@ export const addLancamento = createServerFn({ method: "POST" })
         combustivel: z.string().nullable().default(null),
         litros: z.number().positive().nullable().default(null),
         odometro: z.number().positive().nullable().default(null),
+        proxima_km: z.number().positive().nullable().default(null),
       })
       .parse(input),
   )
