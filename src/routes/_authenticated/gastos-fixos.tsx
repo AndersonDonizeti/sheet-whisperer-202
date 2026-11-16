@@ -40,6 +40,10 @@ function GastosFixos() {
   const [dataG, setDataG] = useState(new Date().toISOString().slice(0, 10));
   const [gerenciar, setGerenciar] = useState(false);
   const [novaCat, setNovaCat] = useState("");
+  const [editId, setEditId] = useState<string | null>(null);
+  const [editCat, setEditCat] = useState("");
+  const [editData, setEditData] = useState("");
+  const [editValor, setEditValor] = useState("");
 
   const catSel = categoria || categorias[0]?.nome || "";
 
@@ -58,6 +62,10 @@ function GastosFixos() {
   const delCatM = useMutation({
     mutationFn: (id: string) => delCat({ data: { id } }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["categorias-gastos"] }),
+  });
+  const editM = useMutation({
+    mutationFn: () => edit({ data: { id: editId!, data: editData, categoria: editCat, valor: parseMoeda(editValor) } }),
+    onSuccess: () => { setEditId(null); qc.invalidateQueries({ queryKey: ["gastos"] }); },
   });
 
   const mesAtual = mesAno(new Date().toISOString());
