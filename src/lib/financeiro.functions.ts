@@ -17,29 +17,41 @@ export const getLancamentos = createServerFn({ method: "GET" })
     return data;
   });
 
+const camposLancamento = z.object({
+  data: z.string(),
+  tipo: z.enum(["Receita", "Despesa"]),
+  categoria: z.string().min(1),
+  descricao: z.string().default(""),
+  valor: z.number().positive(),
+  plataforma: z.string().default(""),
+  obs: z.string().default(""),
+  combustivel: z.string().nullable().default(null),
+  litros: z.number().positive().nullable().default(null),
+  odometro: z.number().positive().nullable().default(null),
+  proxima_km: z.number().positive().nullable().default(null),
+});
+
 export const addLancamento = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input) =>
-    z
-      .object({
-        data: z.string(),
-        tipo: z.enum(["Receita", "Despesa"]),
-        categoria: z.string().min(1),
-        descricao: z.string().default(""),
-        valor: z.number().positive(),
-        plataforma: z.string().default(""),
-        obs: z.string().default(""),
-        combustivel: z.string().nullable().default(null),
-        litros: z.number().positive().nullable().default(null),
-        odometro: z.number().positive().nullable().default(null),
-        proxima_km: z.number().positive().nullable().default(null),
-      })
-      .parse(input),
-  )
+  .inputValidator((input) => camposLancamento.parse(input))
   .handler(async ({ data, context }) => {
     const { error } = await context.supabase
       .from("lancamentos")
       .insert({ ...data, user_id: context.userId });
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });
+
+export const updateLancamento = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) => camposLancamento.extend({ id: z.string() }).parse(input))
+  .handler(async ({ data, context }) => {
+    const { id, ...campos } = data;
+    const { error } = await context.supabase
+      .from("lancamentos")
+      .update(campos)
+      .eq("id", id)
+      .eq("user_id", context.userId);
     if (error) throw new Error(error.message);
     return { ok: true };
   });
@@ -83,6 +95,30 @@ export const addGastoFixo = createServerFn({ method: "POST" })
     const { error } = await context.supabase
       .from("gastos_fixos")
       .insert({ ...data, mes_ano: mesAno, user_id: context.userId });
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });
+
+export const updateGastoFixo = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) =>
+    z
+      .object({
+        id: z.string(),
+        data: z.string(),
+        categoria: z.string().min(1),
+        valor: z.number().positive(),
+      })
+      .parse(input),
+  )
+  .handler(async ({ data, context }) => {
+    const { id, ...campos } = data;
+    const mesAno = `${campos.data.slice(5, 7)}/${campos.data.slice(0, 4)}`;
+    const { error } = await context.supabase
+      .from("gastos_fixos")
+      .update({ ...campos, mes_ano: mesAno })
+      .eq("id", id)
+      .eq("user_id", context.userId);
     if (error) throw new Error(error.message);
     return { ok: true };
   });
