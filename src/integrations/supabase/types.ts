@@ -21,6 +21,7 @@ export type Database = {
           nome: string
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           id?: string
@@ -46,6 +47,7 @@ export type Database = {
           user_id: string | null
           valor_original: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           credor: string
@@ -78,6 +80,7 @@ export type Database = {
           user_id: string | null
           valor: number
         }
+        ComputedFields: never
         Insert: {
           categoria: string
           created_at?: string | null
@@ -115,6 +118,7 @@ export type Database = {
           user_id: string | null
           valor: number
         }
+        ComputedFields: never
         Insert: {
           categoria: string
           combustivel?: string | null
@@ -159,6 +163,7 @@ export type Database = {
           user_id: string | null
           valor: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           data: string
