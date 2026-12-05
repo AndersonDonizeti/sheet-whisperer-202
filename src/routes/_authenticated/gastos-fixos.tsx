@@ -16,7 +16,14 @@ import {
 import { brl, formatData, mesAno, mascaraMoeda, parseMoeda } from "@/lib/format";
 
 export const Route = createFileRoute("/_authenticated/gastos-fixos")({
-  head: () => ({ meta: [{ title: "Gastos Fixos — Meu Controle Financeiro" }] }),
+  head: () => ({ meta: [
+    { title: "Gastos Fixos — Meu Controle Financeiro" },
+    { name: "description", content: "Contas pagas e projeção dos gastos fixos do próximo mês." },
+    { property: "og:title", content: "Gastos Fixos — Meu Controle Financeiro" },
+    { property: "og:description", content: "Contas pagas e projeção dos gastos fixos do próximo mês." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   component: GastosFixos,
 });
 

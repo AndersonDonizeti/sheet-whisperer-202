@@ -7,7 +7,14 @@ import { getEmprestimos, addEmprestimo, addPagamento } from "@/lib/financeiro.fu
 import { brl, formatData, mascaraMoeda, parseMoeda } from "@/lib/format";
 
 export const Route = createFileRoute("/_authenticated/emprestimos")({
-  head: () => ({ meta: [{ title: "Empréstimos — Meu Controle Financeiro" }] }),
+  head: () => ({ meta: [
+    { title: "Empréstimos — Meu Controle Financeiro" },
+    { name: "description", content: "Acompanhamento de empréstimos, pagamentos e saldo devedor." },
+    { property: "og:title", content: "Empréstimos — Meu Controle Financeiro" },
+    { property: "og:description", content: "Acompanhamento de empréstimos, pagamentos e saldo devedor." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   component: Emprestimos,
 });
 

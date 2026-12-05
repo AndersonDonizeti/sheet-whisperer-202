@@ -8,3 +8,5 @@
 > Commits you push to the connected branch sync back to Lovable and show up in
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
+
+- Keep maintenance reminder selection in the browser-safe `src/lib/manutencoes.ts` helper, with regression tests; selecting the latest completion before scheduling prevents obsolete reminders from reappearing.

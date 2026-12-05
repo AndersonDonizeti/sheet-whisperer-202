@@ -14,6 +14,10 @@ export const Route = createFileRoute("/auth")({
     meta: [
       { title: "Entrar — Meu Controle Financeiro" },
       { name: "description", content: "Acesse seu controle de corridas, gastos fixos e empréstimos." },
+      { property: "og:title", content: "Entrar — Meu Controle Financeiro" },
+      { property: "og:description", content: "Acesse seu controle de corridas, gastos fixos e empréstimos." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: Auth,

@@ -4,9 +4,17 @@ import { useServerFn } from "@tanstack/react-start";
 import { AppShell } from "@/components/app-shell";
 import { getLancamentos } from "@/lib/financeiro.functions";
 import { brl, formatData } from "@/lib/format";
+import { proximasManutencoes } from "@/lib/manutencoes";
 
 export const Route = createFileRoute("/_authenticated/manutencoes")({
-  head: () => ({ meta: [{ title: "Manutenções — Meu Controle Financeiro" }] }),
+  head: () => ({ meta: [
+    { title: "Manutenções — Meu Controle Financeiro" },
+    { name: "description", content: "Histórico de manutenção do carro e próximos serviços por quilometragem." },
+    { property: "og:title", content: "Manutenções — Meu Controle Financeiro" },
+    { property: "og:description", content: "Histórico de manutenção do carro e próximos serviços por quilometragem." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   component: Manutencoes,
 });
 
@@ -18,13 +26,7 @@ function Manutencoes() {
 
   const odoAtual = Math.max(0, ...data.filter((l) => l.odometro != null).map((l) => Number(l.odometro)));
   const lista = data.filter((l) => l.categoria === "Manutenção");
-  // Próximas: a manutenção mais recente de cada serviço que tem km da próxima
-  const vistos = new Set<string>();
-  const proximas = lista
-    .filter((l) => l.proxima_km != null)
-    .filter((l) => { const k = (l.descricao || "").toLowerCase(); if (vistos.has(k)) return false; vistos.add(k); return true; })
-    .map((l) => ({ ...l, faltam: Number(l.proxima_km) - odoAtual }))
-    .sort((a, b) => a.faltam - b.faltam);
+  const proximas = proximasManutencoes(lista, odoAtual);
   const total = lista.reduce((s, l) => s + Number(l.valor), 0);
 
   return (

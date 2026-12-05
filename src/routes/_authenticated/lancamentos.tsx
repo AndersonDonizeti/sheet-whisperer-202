@@ -13,7 +13,14 @@ import {
 import { brl, formatData, mesAno, mascaraMoeda, parseMoeda, mascaraDecimal, parseDecimal } from "@/lib/format";
 
 export const Route = createFileRoute("/_authenticated/lancamentos")({
-  head: () => ({ meta: [{ title: "Lançamentos — Meu Controle Financeiro" }] }),
+  head: () => ({ meta: [
+    { title: "Lançamentos — Meu Controle Financeiro" },
+    { name: "description", content: "Registro de corridas, combustível e despesas do carro." },
+    { property: "og:title", content: "Lançamentos — Meu Controle Financeiro" },
+    { property: "og:description", content: "Registro de corridas, combustível e despesas do carro." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   component: Lancamentos,
 });
 

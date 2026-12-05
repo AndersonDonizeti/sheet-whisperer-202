@@ -8,7 +8,14 @@ import { brl, MESES } from "@/lib/format";
 import { resumoMensal } from "@/lib/resumo";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
-  head: () => ({ meta: [{ title: "Início — Meu Controle Financeiro" }] }),
+  head: () => ({ meta: [
+    { title: "Início — Meu Controle Financeiro" },
+    { name: "description", content: "Resumo mensal de receitas, despesas e saldo do seu controle financeiro." },
+    { property: "og:title", content: "Início — Meu Controle Financeiro" },
+    { property: "og:description", content: "Resumo mensal de receitas, despesas e saldo do seu controle financeiro." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   component: Dashboard,
 });
 

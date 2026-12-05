@@ -10,6 +10,8 @@ export const Route = createFileRoute("/")({
       { name: "description", content: "Controle de corridas Uber/99, gastos fixos e empréstimos." },
       { property: "og:title", content: "Meu Controle Financeiro" },
       { property: "og:description", content: "Controle de corridas Uber/99, gastos fixos e empréstimos." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
 });
